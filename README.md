@@ -4,12 +4,13 @@ This repository contains small, focused Google Agent Development Kit (ADK)
 examples for demonstrating common agent configuration patterns in a course or
 YouTube walkthrough.
 
-The project currently includes four separate ADK agent folders:
+The project currently includes five separate ADK agent folders:
 
 - `my_agent`: personalized instructions with session state templating
 - `structured_output`: clean typed JSON responses with `output_schema`
 - `gen_config`: behavior tuning with `generate_content_config`
 - `tool_confirmation`: human approval flows for custom tools
+- `returns_example`: custom tool return values with dicts and bare values
 
 Each folder is intentionally independent so that each concept can be shown in a
 short, isolated demo.
@@ -33,11 +34,17 @@ adk-course/
 |   |-- .env
 |   |-- __init__.py
 |   `-- agent.py
-`-- tool_confirmation/
-    |-- .env.example
+|-- tool_confirmation/
+|   |-- .env.example
+|   |-- README.md
+|   |-- __init__.py
+|   |-- agent.py
+|   `-- smoke_test.py
+`-- returns_example/
     |-- README.md
     |-- __init__.py
     |-- agent.py
+    |-- returns_example.py
     `-- smoke_test.py
 ```
 
@@ -488,6 +495,65 @@ calling Gemini:
 .\.venv\Scripts\python.exe .\tool_confirmation\smoke_test.py
 ```
 
+## Demo 5: Return Dicts vs Bare Values from Tools
+
+Folder:
+
+```text
+returns_example/
+```
+
+Main files:
+
+```text
+returns_example/returns_example.py
+returns_example/agent.py
+```
+
+This demo shows what tool functions return to ADK.
+
+The `get_weather` tool returns a labeled dictionary:
+
+```python
+def get_weather(city: str) -> dict:
+    """Current weather for a city."""
+    return {
+        "status": "success",
+        "city": city,
+        "temp_c": 21,
+        "summary": "Sunny, light breeze.",
+    }
+```
+
+The `celsius_to_f` tool returns a bare float:
+
+```python
+def celsius_to_f(c: float) -> float:
+    """Converts Celsius to Fahrenheit."""
+    return c * 9 / 5 + 32
+```
+
+Dictionary returns are recommended for most app-facing tools because they are
+self-describing and easier to parse, log, test, and pass to other systems.
+
+Bare values are still useful for small utilities where the meaning is obvious.
+
+### Run the Returns Demo
+
+```powershell
+.\.venv\Scripts\adk.exe run returns_example "What is the weather in London?"
+```
+
+```powershell
+.\.venv\Scripts\adk.exe run returns_example "Convert 21 Celsius to Fahrenheit"
+```
+
+### Verify the Returns Demo
+
+```powershell
+.\.venv\Scripts\python.exe .\returns_example\smoke_test.py
+```
+
 ## Suggested YouTube Demo Flow
 
 Use the demos in this order:
@@ -506,6 +572,8 @@ Use the demos in this order:
 7. Switch to `tool_confirmation` in ADK web to show a tool call pausing for
    approval.
 8. Compare simple yes or no confirmation with structured confirmation payloads.
+9. Switch to `returns_example` to show why labeled dictionary returns are easier
+   to consume than bare values.
 
 ## Common Commands
 
@@ -537,6 +605,18 @@ Verify the tool confirmation demo:
 
 ```powershell
 .\.venv\Scripts\python.exe .\tool_confirmation\smoke_test.py
+```
+
+Run the returns demo:
+
+```powershell
+.\.venv\Scripts\adk.exe run returns_example "What is the weather in London?"
+```
+
+Verify the returns demo:
+
+```powershell
+.\.venv\Scripts\python.exe .\returns_example\smoke_test.py
 ```
 
 Start ADK web UI:
@@ -577,6 +657,7 @@ my_agent/.env
 structured_output/.env
 gen_config/.env
 tool_confirmation/.env
+returns_example/.env
 ```
 
 This is useful when running demos independently in ADK.
@@ -665,13 +746,14 @@ Keep each demo small and focused so it is easy to explain on camera.
 
 ## Summary
 
-This workspace demonstrates four practical ADK patterns:
+This workspace demonstrates five practical ADK patterns:
 
 - state templating for personalized instructions
 - `output_schema` for reliable JSON
 - `generate_content_config` for response behavior tuning
 - tool confirmation for human approval before sensitive actions
+- tool return values using dictionaries and bare values
 
 Together, these examples show how to move from a basic chatbot toward an agent
 that is personalized, parseable, configurable, and safer around sensitive tool
-calls.
+calls and tool outputs.
