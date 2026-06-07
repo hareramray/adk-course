@@ -4,11 +4,12 @@ This repository contains small, focused Google Agent Development Kit (ADK)
 examples for demonstrating common agent configuration patterns in a course or
 YouTube walkthrough.
 
-The project currently includes three separate ADK agent folders:
+The project currently includes four separate ADK agent folders:
 
 - `my_agent`: personalized instructions with session state templating
 - `structured_output`: clean typed JSON responses with `output_schema`
 - `gen_config`: behavior tuning with `generate_content_config`
+- `tool_confirmation`: human approval flows for custom tools
 
 Each folder is intentionally independent so that each concept can be shown in a
 short, isolated demo.
@@ -28,10 +29,16 @@ adk-course/
 |   |-- .env
 |   |-- __init__.py
 |   `-- agent.py
-`-- gen_config/
-    |-- .env
+|-- gen_config/
+|   |-- .env
+|   |-- __init__.py
+|   `-- agent.py
+`-- tool_confirmation/
+    |-- .env.example
+    |-- README.md
     |-- __init__.py
-    `-- agent.py
+    |-- agent.py
+    `-- smoke_test.py
 ```
 
 The `.env` files are ignored by Git and should contain local credentials or
@@ -415,6 +422,72 @@ This is useful when:
 - you are generating sections
 - you are building controlled text formats
 
+## Demo 4: Pause Tools with Action Confirmation
+
+Folder:
+
+```text
+tool_confirmation/
+```
+
+Main file:
+
+```text
+tool_confirmation/agent.py
+```
+
+This demo shows how an ADK tool can pause before completing a risky or
+reviewable action.
+
+The folder includes two confirmation patterns:
+
+- `restart_service`: uses `FunctionTool(..., require_confirmation=...)` for a
+  simple yes or no approval before production restarts
+- `request_cloud_budget`: uses `ToolContext.request_confirmation(...)` to ask
+  for structured approval data such as an approved budget and reviewer note
+
+All actions are simulated, so this is safe to show in a tutorial.
+
+### Run the Tool Confirmation Demo
+
+The ADK web UI is the clearest way to demonstrate this feature because it shows
+the confirmation dialog.
+
+```powershell
+.\.venv\Scripts\adk.exe web .
+```
+
+Then select `tool_confirmation` in the web UI.
+
+Try these prompts:
+
+```text
+Restart the billing-api service in staging because I deployed a patch.
+```
+
+```text
+Restart the billing-api service in production because it is stuck after a deploy.
+```
+
+```text
+Increase the cloud budget for the video-rendering project to 2500 USD because the launch video needs extra render capacity.
+```
+
+Expected behavior:
+
+- staging restart completes without confirmation
+- production restart requests a yes or no confirmation
+- cloud budget request asks for structured manager approval data
+
+### Verify the Tool Confirmation Demo
+
+This smoke test imports the demo and checks the local confirmation logic without
+calling Gemini:
+
+```powershell
+.\.venv\Scripts\python.exe .\tool_confirmation\smoke_test.py
+```
+
 ## Suggested YouTube Demo Flow
 
 Use the demos in this order:
@@ -430,6 +503,9 @@ Use the demos in this order:
    depending on generation settings.
 6. Change `temperature` from `0.9` to `0.1` and rerun the same prompt to compare
    creative versus focused output.
+7. Switch to `tool_confirmation` in ADK web to show a tool call pausing for
+   approval.
+8. Compare simple yes or no confirmation with structured confirmation payloads.
 
 ## Common Commands
 
@@ -455,6 +531,12 @@ Run the generation settings demo:
 
 ```powershell
 .\.venv\Scripts\adk.exe run gen_config "A premium backpack for digital nomads"
+```
+
+Verify the tool confirmation demo:
+
+```powershell
+.\.venv\Scripts\python.exe .\tool_confirmation\smoke_test.py
 ```
 
 Start ADK web UI:
@@ -494,6 +576,7 @@ Each demo folder can have its own `.env` file:
 my_agent/.env
 structured_output/.env
 gen_config/.env
+tool_confirmation/.env
 ```
 
 This is useful when running demos independently in ADK.
@@ -557,7 +640,6 @@ Then verify:
 
 Ideas for additional folders:
 
-- `tool_agent`: demonstrate custom Python tools
 - `memory_agent`: demonstrate session and memory behavior
 - `callbacks_agent`: demonstrate before and after callbacks
 - `multi_agent`: demonstrate sub-agents and delegation
@@ -583,11 +665,13 @@ Keep each demo small and focused so it is easy to explain on camera.
 
 ## Summary
 
-This workspace demonstrates three practical ADK patterns:
+This workspace demonstrates four practical ADK patterns:
 
 - state templating for personalized instructions
 - `output_schema` for reliable JSON
 - `generate_content_config` for response behavior tuning
+- tool confirmation for human approval before sensitive actions
 
 Together, these examples show how to move from a basic chatbot toward an agent
-that is personalized, parseable, and configurable.
+that is personalized, parseable, configurable, and safer around sensitive tool
+calls.
